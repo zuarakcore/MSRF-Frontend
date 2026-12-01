@@ -12,5 +12,6 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   await connection();
-  return <Contact programmes={await publicContent.programmes()} />;
+  const [programmes, events] = await Promise.all([publicContent.programmes(), publicContent.events()]);
+  return <Contact programmes={programmes} events={events} />;
 }

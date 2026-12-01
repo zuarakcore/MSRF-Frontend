@@ -8,22 +8,30 @@ import { Reveal } from "@/components/site/Reveal";
 import { Section, SectionHead } from "@/components/site/Primitives";
 import { PageHero } from "@/components/site/PageHero";
 import { CAPTCHA_PENDING_MESSAGE, TURNSTILE_ENABLED, Turnstile, type TurnstileHandle } from "@/components/site/Turnstile";
-import { useProgrammes } from "@/hooks/use-site-content";
-import { ApiError, api, type Programme } from "@/lib/api";
+import { useEvents, useProgrammes } from "@/hooks/use-site-content";
+import { ApiError, api, type Programme, type SiteEvent } from "@/lib/api";
 import { club, img } from "@/lib/site-data";
 
 export default Contact;
 
-function Contact({ programmes: initialProgrammes }: { programmes?: Programme[] | undefined }) {
+function Contact({
+  programmes: initialProgrammes,
+  events: initialEvents,
+}: {
+  programmes?: Programme[] | undefined;
+  events?: SiteEvent[] | undefined;
+}) {
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [programmeId, setProgrammeId] = useState("");
   const { data: programs, isPending: programmesLoading } = useProgrammes(initialProgrammes);
+  // The enquiry can name a programme type or an upcoming event (the home page "Register" links pass an event id).
+  const { data: events } = useEvents(initialEvents);
   const turnstileRef = useRef<TurnstileHandle>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
-  // "Enquire" links on programme cards pass ?programme=<id>. Read it here rather than with
+  // "Enquire" and "Register" links pass ?programme=<programme or event id>. Read it here rather than with
   // useSearchParams so the page can still be prerendered without a Suspense boundary.
   useEffect(() => {
     const preselected = new URLSearchParams(window.location.search).get("programme");
@@ -46,8 +54,11 @@ function Contact({ programmes: initialProgrammes }: { programmes?: Programme[] |
         playerName: text("playerName") || null,
         phone: text("phone"),
         email: text("email") || null,
-        // Ignore a stale ?programme= id that is not an active programme.
-        programmeId: programs?.some((p) => p.id === programmeId) ? programmeId : null,
+        // Ignore a stale ?programme= id that is no longer an active programme or a current event.
+        programmeId:
+          programs?.some((p) => p.id === programmeId) || events?.some((e) => e.id === programmeId)
+            ? programmeId
+            : null,
         message: text("message"),
         captchaToken,
       });
@@ -133,7 +144,7 @@ function Contact({ programmes: initialProgrammes }: { programmes?: Programme[] |
                   />
                 </label>
                 <label className="text-sm sm:col-span-2">
-                  <span className="text-muted-foreground">Programme of interest</span>
+                  <span className="text-muted-foreground">Programme or event of interest</span>
                   <div className="relative mt-2">
                     <select
                       name="programmeId"
@@ -142,11 +153,24 @@ function Contact({ programmes: initialProgrammes }: { programmes?: Programme[] |
                       className="w-full appearance-none rounded-2xl border border-input bg-background py-3 pl-4 pr-11 text-sm outline-none transition-colors focus:border-accent"
                     >
                       <option value="">{programmesLoading ? "Loading programmes…" : "Not sure yet"}</option>
-                      {programs?.map((program) => (
-                        <option key={program.id} value={program.id}>
-                          {program.title} · {program.ageGroup}
-                        </option>
-                      ))}
+                      {programs?.length ? (
+                        <optgroup label="Programmes">
+                          {programs.map((program) => (
+                            <option key={program.id} value={program.id}>
+                              {program.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      {events?.length ? (
+                        <optgroup label="Upcoming events">
+                          {events.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
                     </select>
                     <ChevronDown
                       aria-hidden

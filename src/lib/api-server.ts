@@ -6,7 +6,7 @@
  * Failures return undefined instead of throwing: the page still renders and the browser fetches the
  * content itself, exactly as before.
  */
-import { API_BASE_URL, type Job, type Programme, type TeamMember } from "@/lib/api";
+import { API_BASE_URL, type Job, type Programme, type SiteEvent, type TeamMember } from "@/lib/api";
 
 const REVALIDATE_SECONDS = 60;
 const TIMEOUT_MS = 4000;
@@ -26,6 +26,7 @@ async function getPublic<T>(path: string): Promise<T | undefined> {
 
 export const publicContent = {
   programmes: () => getPublic<Programme[]>("/public/programmes"),
+  events: () => getPublic<SiteEvent[]>("/public/events"),
   teamMembers: () => getPublic<TeamMember[]>("/public/team-members"),
   jobs: () => getPublic<Job[]>("/public/jobs"),
 };

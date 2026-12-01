@@ -11,8 +11,8 @@ import { PaymentSection } from "@/components/site/PaymentSection";
 import { Typewriter } from "@/components/site/Typewriter";
 import type { TypeSegment } from "@/components/site/Typewriter";
 import { ActionLink, ContentStatus, Eyebrow, Section, SectionHead, StatBlock, BallIcon } from "@/components/site/Primitives";
-import { useProgrammes, useTeamMembers } from "@/hooks/use-site-content";
-import type { Programme, TeamMember } from "@/lib/api";
+import { useEvents, useProgrammes, useTeamMembers } from "@/hooks/use-site-content";
+import type { Programme, SiteEvent, TeamMember } from "@/lib/api";
 import {
   club,
   heroStats,
@@ -32,13 +32,35 @@ const heroBody: TypeSegment[] = [
   { text: " a world class grassroots academy in Keralam, built to place Indian players on the global stage." },
 ];
 
-function Home({ programmes: initialProgrammes, team: initialTeam }: { programmes?: Programme[] | undefined; team?: TeamMember[] | undefined }) {
-  const programmes = useProgrammes(initialProgrammes);
-  // Programmes with a date from today on, soonest first, shown as upcoming events.
+// "01 Dec – 17 Dec 2026", or "01 Dec 2026" for a one-day event. Once the event has started, "NOW ON"
+// replaces the start date ("NOW ON – 17 Dec 2026"). The API has already dropped events that have ended.
+function eventDates(event: SiteEvent) {
+  const date = (iso: string, withYear: boolean) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      ...(withYear ? { year: "numeric" } : {}),
+    });
   const today = new Date().toLocaleDateString("en-CA");
-  const events = (programmes.data ?? [])
-    .filter((p) => p.date && p.date >= today)
-    .sort((a, b) => a.date!.localeCompare(b.date!));
+  const end = date(event.endDate, true);
+  const oneDay = event.endDate === event.startDate;
+  if (event.startDate <= today) return oneDay ? "NOW ON" : `NOW ON – ${end}`;
+  return oneDay ? end : `${date(event.startDate, false)} – ${end}`;
+}
+
+function Home({
+  programmes: initialProgrammes,
+  events: initialEvents,
+  team: initialTeam,
+}: {
+  programmes?: Programme[] | undefined;
+  events?: SiteEvent[] | undefined;
+  team?: TeamMember[] | undefined;
+}) {
+  const programmes = useProgrammes(initialProgrammes);
+  // The API returns only events that have not ended, soonest first.
+  const eventsQuery = useEvents(initialEvents);
+  const events = eventsQuery.data ?? [];
   const team = useTeamMembers(initialTeam);
   // The hero film tries to start with sound. Browsers usually block that until the visitor interacts, so it
   // falls back to muted and unmutes on the first click, tap or key press; the button toggles it after that.
@@ -341,7 +363,7 @@ function Home({ programmes: initialProgrammes, team: initialTeam }: { programmes
           {programmes.data?.slice(0, 3).map((program, index) => (
             <Reveal key={program.id} delay={index * 100}>
               <article className="glass lift flex h-full flex-col rounded-3xl p-8">
-                <Eyebrow>{program.ageGroup}</Eyebrow>
+                <Eyebrow>Programme</Eyebrow>
                 <h3 className="mt-4 text-2xl">{program.title}</h3>
                 <p className="mt-4 text-sm text-muted-foreground">{program.description}</p>
                 <Link
@@ -465,10 +487,10 @@ function Home({ programmes: initialProgrammes, team: initialTeam }: { programmes
             <SectionHead eyebrow="Upcoming" title="Camps, trials and Argentina visits" />
           </Reveal>
         </div>
-        {programmes.isPending ? (
+        {eventsQuery.isPending ? (
           <ContentStatus className="mt-14">Loading upcoming events…</ContentStatus>
-        ) : programmes.isError ? (
-          <ContentStatus tone="error" className="mt-14" onRetry={() => programmes.refetch()}>
+        ) : eventsQuery.isError ? (
+          <ContentStatus tone="error" className="mt-14" onRetry={() => eventsQuery.refetch()}>
             We couldn&apos;t load the upcoming events right now.
           </ContentStatus>
         ) : events.length === 0 ? (
@@ -507,14 +529,22 @@ function Home({ programmes: initialProgrammes, team: initialTeam }: { programmes
                 className="group flex flex-wrap items-center justify-between gap-6 py-8 transition-colors hover:bg-surface"
               >
                 <div className="flex items-center gap-8">
+                  {event.photoUrl ? (
+                    <img
+                      src={event.photoUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-20 w-28 shrink-0 rounded-2xl border border-border object-cover"
+                    />
+                  ) : null}
                   <span className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.2em] text-accent">
-                    {new Date(`${event.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                    {eventDates(event)}
                   </span>
                   <div>
                     <h3 className="text-xl">{event.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {[event.kind ?? event.ageGroup, event.place].filter(Boolean).join(" · ")}
-                    </p>
+                    {event.description ? (
+                      <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{event.description}</p>
+                    ) : null}
                   </div>
                 </div>
                 <span className="text-sm font-semibold text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-accent">

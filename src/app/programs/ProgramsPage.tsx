@@ -2,7 +2,7 @@
 
 
 import { Reveal } from "@/components/site/Reveal";
-import { ActionAnchor, ActionLink, ContentStatus, Section, SectionHead } from "@/components/site/Primitives";
+import { ActionLink, ContentStatus, Section, SectionHead } from "@/components/site/Primitives";
 import { PageHero } from "@/components/site/PageHero";
 import { useProgrammes } from "@/hooks/use-site-content";
 import type { Programme } from "@/lib/api";
@@ -46,17 +46,11 @@ function Programs({ programmes: initialProgrammes }: { programmes?: Programme[] 
             <Reveal key={program.id} delay={(index % 3) * 90}>
               <article className="glass lift flex h-full flex-col rounded-3xl p-8">
                 <div className="flex items-start justify-between gap-4">
-                  <p className="eyebrow">{program.ageGroup}</p>
+                  <p className="eyebrow">Programme</p>
                 </div>
                 <h2 className="mt-5 text-2xl">{program.title}</h2>
                 <p className="mt-4 text-sm text-muted-foreground">{program.description}</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-9">
-                  {/* The API only accepts https:// links and site paths, so the URL is safe to render. */}
-                  {program.registrationUrl ? (
-                    <ActionAnchor href={program.registrationUrl} variant="accent" external={program.registrationUrl.startsWith("https://")}>
-                      Register
-                    </ActionAnchor>
-                  ) : null}
                   <ActionLink href={`/contact?programme=${program.id}`} variant="ghost">
                     Enquire
                   </ActionLink>

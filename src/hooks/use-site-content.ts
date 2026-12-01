@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { api, type Job, type Programme, type TeamMember } from "@/lib/api";
+import { api, type Job, type Programme, type SiteEvent, type TeamMember } from "@/lib/api";
 
 // Public content changes rarely; avoid refetching on every mount and focus.
 const STALE_TIME = 5 * 60 * 1000;
@@ -12,6 +12,15 @@ export function useProgrammes(initialData?: Programme[] | undefined) {
   return useQuery({
     queryKey: ["public", "programmes"],
     queryFn: api.programmes,
+    initialData,
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useEvents(initialData?: SiteEvent[] | undefined) {
+  return useQuery({
+    queryKey: ["public", "events"],
+    queryFn: api.events,
     initialData,
     staleTime: STALE_TIME,
   });

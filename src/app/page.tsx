@@ -11,11 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  // Render per request so programmes and team come from the API's 60-second cache, not the build.
+  // Render per request so programmes, events and team come from the API's 60-second cache, not the build.
   await connection();
-  const [programmes, team] = await Promise.all([
+  const [programmes, events, team] = await Promise.all([
     publicContent.programmes(),
+    publicContent.events(),
     publicContent.teamMembers(),
   ]);
-  return <Home programmes={programmes} team={team} />;
+  return <Home programmes={programmes} events={events} team={team} />;
 }
