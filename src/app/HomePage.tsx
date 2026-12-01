@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay } from 'swiper/modules';
 import 'swiper/css';
@@ -61,6 +63,8 @@ function Home({
   // The API returns only events that have not ended, soonest first.
   const eventsQuery = useEvents(initialEvents);
   const events = eventsQuery.data ?? [];
+  // Event photo opened full size.
+  const [eventPhoto, setEventPhoto] = useState<SiteEvent | null>(null);
   const team = useTeamMembers(initialTeam);
   // The hero film tries to start with sound. Browsers usually block that until the visitor interacts, so it
   // falls back to muted and unmutes on the first click, tap or key press; the button toggles it after that.
@@ -524,36 +528,86 @@ function Home({
         <div className={`mt-14 divide-y divide-border border-y border-border ${events.length === 0 ? "hidden" : ""}`}>
           {events.map((event, index) => (
             <Reveal key={event.id} delay={index * 90}>
-              <Link
-                href={`/contact?programme=${event.id}`}
-                className="group flex flex-wrap items-center justify-between gap-6 py-8 transition-colors hover:bg-surface"
-              >
-                <div className="flex items-center gap-8">
-                  {event.photoUrl ? (
+              {/* Same columns on every row: image (or placeholder) · date, title and description · Register. */}
+              <div className="grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-4 py-7 sm:grid-cols-[7rem_1fr_auto] sm:gap-x-8">
+                {event.photoUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setEventPhoto(event)}
+                    aria-label={`View photo: ${event.title}`}
+                    className="group/photo relative aspect-square w-full overflow-hidden rounded-2xl border border-border"
+                  >
                     <img
                       src={event.photoUrl}
                       alt=""
                       loading="lazy"
-                      className="h-20 w-28 shrink-0 rounded-2xl border border-border object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover/photo:scale-105"
                     />
-                  ) : null}
-                  <span className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[0.2em] text-accent">
-                    {eventDates(event)}
+                  </button>
+                ) : (
+                  <span
+                    aria-hidden
+                    className="flex aspect-square w-full items-center justify-center rounded-2xl border border-accent/30 bg-accent/10 text-accent"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.6">
+                      <rect x="3" y="4.5" width="18" height="16" rx="2.5" />
+                      <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+                    </svg>
                   </span>
-                  <div>
-                    <h3 className="text-xl">{event.title}</h3>
-                    {event.description ? (
-                      <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{event.description}</p>
-                    ) : null}
-                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="font-[family-name:var(--font-display)] text-xs font-bold uppercase tracking-[0.2em] text-accent">
+                    {eventDates(event)}
+                  </p>
+                  <h3 className="mt-2 text-xl">{event.title}</h3>
+                  {event.description ? (
+                    <p className="mt-1 line-clamp-2 max-w-2xl text-sm text-muted-foreground">{event.description}</p>
+                  ) : null}
                 </div>
-                <span className="text-sm font-semibold text-muted-foreground transition-all group-hover:translate-x-1 group-hover:text-accent">
+                <Link
+                  href={`/contact?programme=${event.id}`}
+                  className="col-start-2 text-sm font-semibold text-muted-foreground transition-all hover:translate-x-1 hover:text-accent sm:col-start-auto"
+                >
                   Register →
-                </span>
-              </Link>
+                </Link>
+              </div>
             </Reveal>
           ))}
         </div>
+
+        <DialogPrimitive.Root open={Boolean(eventPhoto)} onOpenChange={(open) => !open && setEventPhoto(null)}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/90 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+            <DialogPrimitive.Content
+              className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 outline-none sm:p-10"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setEventPhoto(null);
+              }}
+            >
+              {eventPhoto?.photoUrl ? (
+                <>
+                  <DialogPrimitive.Title className="sr-only">{eventPhoto.title}</DialogPrimitive.Title>
+                  <DialogPrimitive.Description className="sr-only">Event photo</DialogPrimitive.Description>
+                  <DialogPrimitive.Close
+                    className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/80"
+                    aria-label="Close preview"
+                  >
+                    <X className="h-5 w-5" />
+                  </DialogPrimitive.Close>
+                  <img
+                    src={eventPhoto.photoUrl}
+                    alt={eventPhoto.title}
+                    className="max-h-[78vh] max-w-full rounded-2xl object-contain shadow-2xl"
+                  />
+                  <div className="mt-4 max-w-2xl text-center">
+                    <p className="text-[0.65rem] uppercase tracking-[0.22em] text-accent">{eventDates(eventPhoto)}</p>
+                    <p className="mt-1 text-sm font-medium text-on-dark">{eventPhoto.title}</p>
+                  </div>
+                </>
+              ) : null}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
       </Section>
 
       {/* Leadership preview */}
