@@ -1,8 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, type Job, type Programme, type SiteEvent, type TeamMember } from "@/lib/api";
 
-// Public content changes rarely; avoid refetching on every mount and focus.
-const STALE_TIME = 5 * 60 * 1000;
+// Always treat public content as stale, so a change saved in the admin shows on the next page view.
+const STALE_TIME = 0;
 
 // `initialData` is the copy the server rendered into the page (src/lib/api-server.ts), when it had one.
 

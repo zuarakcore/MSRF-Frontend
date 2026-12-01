@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  // Render per request so programmes, events and team come from the API's 60-second cache, not the build.
+  // Render per request so programmes, events and team come straight from the API, not the build.
   await connection();
   const [programmes, events, team] = await Promise.all([
     publicContent.programmes(),

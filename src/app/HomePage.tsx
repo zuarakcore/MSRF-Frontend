@@ -34,8 +34,7 @@ const heroBody: TypeSegment[] = [
   { text: " a world class grassroots academy in Keralam, built to place Indian players on the global stage." },
 ];
 
-// "01 Dec – 17 Dec 2026", or "01 Dec 2026" for a one-day event. Once the event has started, "NOW ON"
-// replaces the start date ("NOW ON – 17 Dec 2026"). The API has already dropped events that have ended.
+// "01 Dec – 17 Dec 2026", or "01 Dec 2026" for a one-day event. The API has already dropped events that have ended.
 function eventDates(event: SiteEvent) {
   const date = (iso: string, withYear: boolean) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
@@ -43,11 +42,11 @@ function eventDates(event: SiteEvent) {
       month: "short",
       ...(withYear ? { year: "numeric" } : {}),
     });
-  const today = new Date().toLocaleDateString("en-CA");
   const end = date(event.endDate, true);
-  const oneDay = event.endDate === event.startDate;
-  if (event.startDate <= today) return oneDay ? "NOW ON" : `NOW ON – ${end}`;
-  return oneDay ? end : `${date(event.startDate, false)} – ${end}`;
+  if (event.endDate === event.startDate) return end;
+  // Repeat the year on the start date only when the event runs into the next year.
+  const sameYear = event.startDate.slice(0, 4) === event.endDate.slice(0, 4);
+  return `${date(event.startDate, !sameYear)} – ${end}`;
 }
 
 function Home({
